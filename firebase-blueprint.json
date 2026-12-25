@@ -1,0 +1,178 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private Google/Gmail account profile isolated per authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the path owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Gmail/Google account email address.",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Google account display name.",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Google account avatar URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["ownerId", "email", "displayName", "photoURL", "createdAt", "updatedAt"]
+    },
+    "UserLearningProgress": {
+      "title": "UserLearningProgress",
+      "description": "Synced Jalur Hanzi learning progress for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the path owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "xp": {
+          "type": "number",
+          "description": "Total earned XP."
+        },
+        "dailyGoalXp": {
+          "type": "number",
+          "description": "Daily XP goal (20, 50, or 100)."
+        },
+        "streakDays": {
+          "type": "number",
+          "description": "Current consecutive learning streak in days."
+        },
+        "lastActiveDate": {
+          "type": ["string", "null"],
+          "description": "Last active date in YYYY-MM-DD format.",
+          "maxLength": 20
+        },
+        "dailyXpLog": {
+          "type": "object",
+          "description": "Map of YYYY-MM-DD date string to earned XP."
+        },
+        "completedPathNodes": {
+          "type": "array",
+          "description": "Completed Bagian 1 sub-chapter IDs (max 100)."
+        },
+        "completedDays": {
+          "type": "array",
+          "description": "Completed Bagian 2 day numbers 1..60 (max 60)."
+        },
+        "masteredRadicals": {
+          "type": "array",
+          "description": "Mastered radical IDs (max 100)."
+        },
+        "bestDecodeScore": {
+          "type": ["object", "null"],
+          "description": "Best decode exam score object or null."
+        },
+        "quizHistory": {
+          "type": "array",
+          "description": "Recent quiz history entries (max 40)."
+        },
+        "mistakes": {
+          "type": "array",
+          "description": "Tracked quiz mistake items (max 60)."
+        },
+        "hidePinyin": {
+          "type": "boolean",
+          "description": "Whether pinyin is hidden (test mode)."
+        },
+        "hideIndo": {
+          "type": "boolean",
+          "description": "Whether Indonesian translation is hidden."
+        },
+        "activeReviewDay": {
+          "type": "number",
+          "description": "Active review day index 1..60."
+        },
+        "flashcardStrength": {
+          "type": "object",
+          "description": "Flashcard strength rating map."
+        },
+        "readingProgress": {
+          "type": "object",
+          "description": "Reading text progress and SRS scheduling map."
+        },
+        "forgottenWords": {
+          "type": "array",
+          "description": "Saved forgotten words list (max 200)."
+        },
+        "masteredVocab": {
+          "type": "array",
+          "description": "Manually mastered vocabulary words (max 2500)."
+        },
+        "vocabSrs": {
+          "type": "object",
+          "description": "Spaced repetition ratings map for vocab and Bagian 1/2 items."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when progress record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when progress record was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "xp",
+        "dailyGoalXp",
+        "streakDays",
+        "lastActiveDate",
+        "dailyXpLog",
+        "completedPathNodes",
+        "completedDays",
+        "masteredRadicals",
+        "bestDecodeScore",
+        "quizHistory",
+        "mistakes",
+        "hidePinyin",
+        "hideIndo",
+        "activeReviewDay",
+        "flashcardStrength",
+        "readingProgress",
+        "forgottenWords",
+        "masteredVocab",
+        "vocabSrs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Owner-only Google/Gmail profile document isolating PII."
+    },
+    "/users/{userId}/progress/main": {
+      "schema": { "$ref": "#/entities/UserLearningProgress" },
+      "description": "Owner-only synced learning progress document."
+    }
+  }
+}

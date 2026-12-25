@@ -1,0 +1,8 @@
+{
+  "name": "Remix Jalur Hanzi",
+  "description": "Aplikasi belajar bahasa Mandarin teknis untuk Power Plant (PLTU) berbasis 95 teks laporan utuh dan 62 subsistem: siklus latihan 6 tahap, pelacak pengulangan H1–H30, kuis interaktif, audio pelafalan, mode tutup pinyin, dan pembuat laporan rapat 60 detik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

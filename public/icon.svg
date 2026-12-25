@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#0F4C5C" />
+    </linearGradient>
+    <linearGradient id="bolt" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FEF3C7" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)" />
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="none" stroke="#99F6E4" stroke-opacity="0.22" stroke-width="6" />
+  <!-- Stylized industrial cooling tower & power bolt -->
+  <path d="M126 392 C142 326 156 276 156 220 L198 220 C198 276 212 326 228 392 Z" fill="#FFFFFF" fill-opacity="0.18" />
+  <path d="M116 392 L396 392" stroke="#CCFBF1" stroke-width="14" stroke-linecap="round" />
+  <!-- Stylized Chinese character 电 (electricity) inspired clean geometric frame -->
+  <rect x="150" y="138" width="212" height="156" rx="22" fill="#FFFFFF" />
+  <rect x="180" y="168" width="152" height="96" rx="10" fill="url(#bg)" />
+  <path d="M180 216 L332 216" stroke="#FFFFFF" stroke-width="20" />
+  <!-- Central lightning stem -->
+  <path d="M268 88 L224 224 L268 224 L244 356 L326 202 L274 202 Z" fill="url(#bolt)" stroke="#0F4C5C" stroke-width="6" stroke-linejoin="round" />
+  <!-- Bottom curve echoing 电 -->
+  <path d="M256 322 L256 346 Q256 376 286 376 L354 376 Q374 376 374 350" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" />
+</svg>

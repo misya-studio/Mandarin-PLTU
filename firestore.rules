@@ -1,0 +1,156 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable hardened helpers ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // --- Validation blueprints ---
+    function isValidProfile(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.email is string
+        && data.email.size() > 0
+        && data.email.size() <= 254
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBoundedList(lst, maxSize) {
+      return lst is list && lst.size() <= maxSize;
+    }
+
+    function isValidStringList(lst, maxSize) {
+      return isValidBoundedList(lst, maxSize) && (lst.size() == 0 || lst[0] is string);
+    }
+
+    function isValidNumberList(lst, maxSize) {
+      return isValidBoundedList(lst, maxSize) && (lst.size() == 0 || lst[0] is number);
+    }
+
+    function isValidBestDecodeScore(val) {
+      return val == null || (
+        val is map
+        && val.keys().hasAll(['meaning', 'sound', 'total'])
+        && val.keys().hasOnly(['meaning', 'sound', 'total'])
+        && val.meaning is number
+        && val.sound is number
+        && val.total is number
+      );
+    }
+
+    function isValidProgress(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.xp is number && data.xp >= 0 && data.xp <= 10000000
+        && data.dailyGoalXp is number && data.dailyGoalXp >= 10 && data.dailyGoalXp <= 1000
+        && data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 100000
+        && (data.lastActiveDate == null || (data.lastActiveDate is string && data.lastActiveDate.size() <= 20))
+        && data.dailyXpLog is map && data.dailyXpLog.size() <= 400
+        && isValidStringList(data.completedPathNodes, 100)
+        && isValidNumberList(data.completedDays, 60)
+        && isValidStringList(data.masteredRadicals, 100)
+        && isValidBestDecodeScore(data.bestDecodeScore)
+        && isValidBoundedList(data.quizHistory, 40)
+        && isValidBoundedList(data.mistakes, 60)
+        && data.hidePinyin is bool
+        && data.hideIndo is bool
+        && data.activeReviewDay is number && data.activeReviewDay >= 1 && data.activeReviewDay <= 60
+        && data.flashcardStrength is map && data.flashcardStrength.size() <= 500
+        && data.readingProgress is map && data.readingProgress.size() <= 200
+        && isValidBoundedList(data.forgottenWords, 200)
+        && isValidStringList(data.masteredVocab, 2500)
+        && data.vocabSrs is map && data.vocabSrs.size() <= 2500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Private Gmail/Google Profile (PII isolated) ---
+    match /users/{userId}/private/profile {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isOwner(userId)
+        && incoming().keys().hasAll(['ownerId', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    // --- Synced Learning Progress ---
+    match /users/{userId}/progress/main {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isOwner(userId)
+        && incoming().keys().hasAll([
+          'ownerId', 'xp', 'dailyGoalXp', 'streakDays', 'lastActiveDate',
+          'dailyXpLog', 'completedPathNodes', 'completedDays', 'masteredRadicals',
+          'bestDecodeScore', 'quizHistory', 'mistakes', 'hidePinyin', 'hideIndo',
+          'activeReviewDay', 'flashcardStrength', 'readingProgress',
+          'forgottenWords', 'masteredVocab', 'vocabSrs', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'xp', 'dailyGoalXp', 'streakDays', 'lastActiveDate',
+          'dailyXpLog', 'completedPathNodes', 'completedDays', 'masteredRadicals',
+          'bestDecodeScore', 'quizHistory', 'mistakes', 'hidePinyin', 'hideIndo',
+          'activeReviewDay', 'flashcardStrength', 'readingProgress',
+          'forgottenWords', 'masteredVocab', 'vocabSrs', 'createdAt', 'updatedAt'
+        ])
+        && isValidProgress(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidProgress(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'xp', 'dailyGoalXp', 'streakDays', 'lastActiveDate',
+          'dailyXpLog', 'completedPathNodes', 'completedDays', 'masteredRadicals',
+          'bestDecodeScore', 'quizHistory', 'mistakes', 'hidePinyin', 'hideIndo',
+          'activeReviewDay', 'flashcardStrength', 'readingProgress',
+          'forgottenWords', 'masteredVocab', 'vocabSrs', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId);
+    }
+  }
+}
